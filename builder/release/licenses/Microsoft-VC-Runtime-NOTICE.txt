@@ -1,0 +1,12 @@
+Microsoft Visual C++ Runtime
+
+Solstice bundles vcruntime140.dll and vcruntime140_1.dll version 14.51.36247.0
+for Windows x64. The files are Microsoft-signed binaries redistributed with
+the official CPython 3.14.7 Windows x64 installer.
+
+Source: https://www.python.org/downloads/release/python-3147/
+Microsoft license terms: Microsoft-VC-Runtime-LICENSE.rtf
+EULA ID: Cpp_2015-2022_ENU.1033
+
+These Microsoft components retain their own license. Solstice's GPL license
+does not relicense them.

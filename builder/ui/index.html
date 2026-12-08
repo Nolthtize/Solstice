@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Solstice · 任务制作台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script>const USE_MOCK = new URLSearchParams(location.search).get("mock") === "1";</script>
+  <script src="mock.js?v=20261029-seed1" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#orders" aria-label="Solstice 首页"><span class="brand-mark">1</span><span>Solstice<small>任务制作台</small></span></a>
+    <div class="nav-label">任务管理</div>
+    <nav aria-label="主导航">
+      <button data-page="orders" class="nav-item active"><span aria-hidden="true">▤</span>任务列表<span id="order-count" class="nav-count">0</span></button>
+      <button data-page="new" class="nav-item"><span aria-hidden="true">＋</span>新建任务</button>
+      <button data-page="build" class="nav-item" id="nav-build" hidden><span aria-hidden="true">◷</span>构建任务<span class="live-dot"></span></button>
+    </nav>
+    <div class="sidebar-bottom"><button data-page="settings" class="nav-item"><span aria-hidden="true">⚙</span>设置</button><div class="environment"><span class="status-dot"></span><span id="environment-label">正在连接</span><span id="app-version"></span></div></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div><span class="breadcrumb">任务管理</span><span class="slash">/</span><span id="page-label" role="heading" aria-level="1">任务列表</span></div><span class="local-label">本地制作 · 签名交付</span></header>
+    <main id="main" aria-labelledby="page-label">
+      <section id="page-orders" class="page">
+        <div class="panel orders-panel"><div class="panel-toolbar"><h2>全部任务 <span id="list-count" class="subtle">0</span></h2><div class="panel-actions"><button class="button small" id="refresh-orders">刷新列表</button><button class="button primary" id="new-order">＋ 新建任务</button></div></div><div id="orders-content"></div></div>
+        <p class="footnote">任务包在本地组装、签名与压缩，模型配置不会进行联网测试。</p>
+      </section>
+      <section id="page-new" class="page" hidden>
+        <form id="draft-form" novalidate class="compose-layout">
+          <div class="form-stack">
+            <section class="panel form-section"><div class="section-title"><span class="section-number">01</span><h2>选择版本</h2><span class="subtle" id="task-id-label">提交校验后生成任务编号</span></div><div class="field" data-issue-field="edition"><div id="edition-cards" class="edition-grid"></div><p class="field-message" hidden></p></div></section>
+            <section class="panel form-section"><div class="section-title"><span class="section-number">02</span><h2>任务目标</h2></div>
+              <div class="field"><div class="label-row"><label for="objective">希望完成什么 <span class="required">*</span></label><span id="objective-count" class="subtle">0 / 200</span></div><textarea id="objective" data-field="goal.objective" rows="3" placeholder="例如：安装 QQ，并确认能正常打开"></textarea><p class="field-message" hidden></p></div>
+              <div class="field"><label for="criteria">怎样算完成 <span class="required">*</span></label><textarea id="criteria" data-field="goal.successCriteria" rows="2" placeholder="每行一条成功标准"></textarea><p class="field-hint">至少一条，每条不超过 100 字。</p><p class="field-message" hidden></p></div>
+              <div class="field"><label for="deadline">最长耗时 <span class="subtle">/ 分钟</span></label><input id="deadline" type="number" data-field="goal.deadlineMinutes"><p class="field-hint">默认 30 分钟；不设置轮数上限。</p><p class="field-message" hidden></p></div>
+            </section>
+            <section class="panel form-section"><div class="section-title"><span class="section-number">03</span><h2>补充上下文</h2><span class="subtle">可选</span></div><div class="field"><label for="note">备注</label><textarea id="note" data-field="context.note" rows="2" placeholder="需要特别注意的情况、已尝试的方法……"></textarea><p class="field-message" hidden></p></div><div class="field" data-issue-field="context.attachments"><div class="label-row"><span class="field-label">附件</span><button type="button" id="add-attachment" class="button small">＋ 添加文件</button></div><div id="attachments" class="attachments"></div><p class="field-hint">建议最多 5 个文件，单个不超过 20 MB。</p><p class="field-message" hidden></p></div></section>
+            <section class="panel form-section"><div class="section-title"><span class="section-number">04</span><h2>模型配置</h2></div><div class="field"><label for="base-url">API 地址 <span class="required">*</span></label><input id="base-url" data-field="model.baseUrl" type="text" placeholder="https://api.example.com/v1"><p class="field-message" hidden></p></div><div class="two-columns"><div class="field"><label for="model-name">模型名称 <span class="required">*</span></label><input id="model-name" data-field="model.model" placeholder="deepseek-chat"><p class="field-message" hidden></p></div><div class="field"><label for="api-key">API Key <span class="required">*</span></label><input id="api-key" type="password" data-field="model.apiKey" autocomplete="off" placeholder="sk-…"><p class="field-message" hidden></p></div></div><div class="field"><label class="check-line"><input type="checkbox" data-field="model.vision">模型支持图片理解</label><p class="field-message" hidden></p></div><p class="field-hint">密钥只用于本次任务，不写入任务描述或构建日志。</p></section>
+<section class="panel form-section"><div class="section-title"><span class="section-number">05</span><h2>权限与诊断</h2></div><div class="switch-list"><div class="field"><label class="check-line"><input type="checkbox" data-field="allow.computerUse"><span>电脑操作<small>允许截图、鼠标和键盘操作</small></span></label><p class="field-message" hidden></p></div><div class="field"><label class="check-line"><input type="checkbox" data-field="allow.irreversible"><span>不可逆操作<small>允许安装驱动、卸载和重启</small></span></label><p class="field-message" hidden></p></div><div class="field"><label class="check-line"><input type="checkbox" data-field="allow.systemWrite"><span>系统与软件安装<small>允许下载、运行经验证的安装程序，并调整必要的系统设置</small></span></label><p class="field-message" hidden></p></div></div><div class="field"><label class="check-line"><input type="checkbox" data-field="diagnostics.enabled">启用诊断回传</label><p class="field-message" hidden></p></div><div class="field"><label for="recipient">诊断接收方式</label><input id="recipient" data-field="diagnostics.recipient" placeholder="例如：微信号或邮箱"><p class="field-message" hidden></p></div></section>
+          </div>
+          <aside class="summary panel"><div class="summary-header"><span class="eyebrow">PACKAGE PREVIEW</span><h2>本次输出</h2></div><div class="package-icon" aria-hidden="true">▱</div><div class="summary-base"><div id="summary-edition" class="summary-edition"></div><div id="summary-version" class="subtle center"></div></div><dl class="summary-facts"><div><dt>预计体积</dt><dd id="summary-size">—</dd></div><div><dt>附件数量</dt><dd id="summary-files">0 个</dd></div><div><dt>签名状态</dt><dd id="summary-sign">—</dd></div></dl><div class="summary-capabilities"><span class="field-label">基座能力</span><div id="summary-caps" class="chips"></div></div><div class="field"><label for="output-name">输出文件名</label><input id="output-name" data-field="outputName" placeholder="默认由后端生成"><p class="field-message" hidden></p></div><p class="output-folder" id="summary-folder"></p><div id="issue-summary" class="notice" hidden></div><button type="submit" class="button primary wide" id="start-build">校验并构建 <span>→</span></button><p class="summary-note">构建前会先校验配置与版本能力。</p></aside>
+        </form>
+      </section>
+      <section id="page-build" class="page" hidden><div class="panel build-panel"><div class="build-meta"><span id="build-order-id" class="subtle mono">等待创建任务</span><span id="build-state" class="badge">待开始</span></div><div class="build-progress-heading"><div><div class="subtle">当前步骤</div><h2 id="build-step">处理中</h2></div><strong id="build-percent">0%</strong></div><progress id="build-progress" max="100" value="0" aria-label="构建进度"></progress><ol id="build-steps" class="build-steps"></ol><div class="log-heading"><span>构建日志</span><span class="subtle">实时更新</span></div><div id="build-logs" class="build-logs" role="log" aria-label="构建日志"></div><div id="build-result" class="build-result" hidden></div><div class="build-actions"><span class="subtle" id="build-hint">可以离开此页，任务仍在后台运行。</span><button class="button danger" id="cancel-build">取消构建</button></div></div></section>
+      <section id="page-settings" class="page" hidden><form id="settings-form" novalidate class="settings-grid"><section class="panel form-section"><div class="section-title"><h2>默认配置</h2><button class="button primary" type="button" id="save-settings">保存设置</button></div><div class="field"><label for="default-url">API 地址</label><input id="default-url" data-setting="defaultModel.baseUrl" placeholder="https://api.example.com/v1"></div><div class="field"><label for="default-model">模型名称</label><input id="default-model" data-setting="defaultModel.model"></div><div class="field"><label for="default-recipient">诊断接收方式</label><input id="default-recipient" data-setting="defaultRecipient"></div><div class="field"><label for="output-dir">输出文件夹</label><div class="input-action"><input id="output-dir" data-setting="outputDir" readonly><button class="button" type="button" id="change-output">更改</button></div></div></section><section class="panel form-section"><div class="section-title"><h2>签名与基座</h2></div><div class="sign-card"><span class="status-dot"></span><div><strong id="key-status">—</strong><p id="key-fingerprint" class="mono subtle"></p></div></div><div class="label-row bases-heading"><h3>本地基座</h3><button type="button" class="button small" id="refresh-bases">重新扫描</button></div><div id="settings-bases"></div><p class="field-hint">暂不可用的基座无法用于构建。</p></section></form></section>
+    </main>
+    <footer class="workspace-footer"><span>SOLSTICE</span><span id="footer-slogan">一个目标，一次交付。</span></footer>
+  </div>
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+  <dialog id="copy-dialog"><h2>复制 SHA-256</h2><p>当前环境无法自动复制，请选中下方内容复制。</p><textarea id="copy-value" readonly aria-label="SHA-256"></textarea><button class="button primary" id="close-copy">关闭</button></dialog>
+  <script>
+    (() => {
+      const ordersPage = document.getElementById("page-orders");
+      const slogan = document.getElementById("footer-slogan");
+      function updateFooter() {
+        slogan.hidden = !ordersPage.hidden;
+      }
+      new MutationObserver(updateFooter).observe(ordersPage, {
+        attributes: true,
+        attributeFilter: ["hidden"]
+      });
+      updateFooter();
+    })();
+  </script>
+</body>
+</html>

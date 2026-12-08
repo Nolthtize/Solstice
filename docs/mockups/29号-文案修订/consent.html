@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>29号版式 · 授权浮层（窗口内）</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1600px;height:1000px;overflow:hidden;background:#e9edf3;
+    font-family:"Microsoft YaHei",sans-serif;color:#1f2329;-webkit-font-smoothing:antialiased}
+
+  /* 程序窗口：浮层只覆盖这一块，不盖整屏 */
+  .win{position:absolute;left:372px;top:130px;width:856px;height:700px;border-radius:14px;overflow:hidden;
+       box-shadow:0 18px 40px rgba(15,23,42,.12),0 2px 6px rgba(15,23,42,.06)}
+  .bg{position:absolute;inset:0}
+  .bg iframe{width:856px;height:700px;border:0;display:block;
+             filter:blur(7px) saturate(1.02);transform:scale(1.03);transform-origin:center}
+  .veil{position:absolute;inset:0;background:rgba(205,212,224,.22)}
+
+  .card{position:absolute;left:128px;top:190px;width:600px;height:320px;border-radius:18px;
+    background:rgba(255,255,255,.95);border:2px solid rgba(255,255,255,.96);
+    box-shadow:0 22px 48px rgba(15,23,42,.18)}
+  .eyebrow{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:11.5px;color:#6b7280}
+  .title{position:absolute;left:0;right:0;top:58px;text-align:center;font-size:20px;font-weight:700;letter-spacing:-.2px}
+  .rule{position:absolute;left:44px;right:44px;top:104px;height:1px;background:#e0e4ec}
+
+  .warn{position:absolute;left:44px;top:124px;width:512px;height:92px;border-radius:9px;
+    background:#fff7e8;border:1px solid #f2d9a8}
+  .bang{position:absolute;left:16px;top:14px;width:14px;height:14px;border-radius:50%;background:#e49e28;
+    color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;line-height:1}
+  .warn-h{position:absolute;left:38px;top:12px;font-size:12px;font-weight:700;color:#96600f}
+  .warn-l1{position:absolute;left:16px;top:38px;font-size:11.5px;color:#785414}
+  .warn-l2{position:absolute;left:16px;top:58px;font-size:11.5px;color:#785414}
+
+  .actions{position:absolute;left:0;right:0;top:236px;display:flex;justify-content:center;gap:18px}
+  .btn{height:46px;border-radius:9px;display:grid;place-items:center;font-size:14.5px;font-weight:700}
+  .primary{width:220px;background:#3b6ef6;color:#fff}
+  .secondary{width:120px;background:rgba(255,255,255,.98);border:1.2px solid #c8ced8;color:#6b7280;
+    font-weight:500;font-size:14px}
+</style></head>
+<body>
+  <div class="win">
+    <div class="bg"><iframe src="main.html?idle=1"></iframe></div>
+    <div class="veil"></div>
+
+    <div class="card">
+      <div class="eyebrow">这次要做的事</div>
+      <div class="title">把「项目资料」压缩包解压到桌面</div>
+      <div class="rule"></div>
+
+      <div class="warn">
+        <div class="bang">!</div>
+        <div class="warn-h">安全警告</div>
+        <div class="warn-l1">本工具会在这台电脑上操作鼠标键盘，只做上面这一件事。</div>
+        <div class="warn-l2">结束后生成一份记录，发不发由你决定。按 Ctrl+Alt+Q 可立即停止。</div>
+      </div>
+
+      <div class="actions">
+        <div class="btn primary">同意，开始</div>
+        <div class="btn secondary">不同意，退出</div>
+      </div>
+    </div>
+  </div>
+</body></html>

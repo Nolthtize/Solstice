@@ -1,0 +1,33 @@
+{
+  "allow": {
+    "computerUse": false,
+    "irreversible": false,
+    "systemWrite": false
+  },
+  "context": {
+    "attachments": [],
+    "note": ""
+  },
+  "createdAt": "2026-10-29T20:03:36+08:00",
+  "diagnostics": {
+    "enabled": false,
+    "recipient": ""
+  },
+  "edition": "standard",
+  "goal": {
+    "deadlineMinutes": 45,
+    "maxRounds": 20,
+    "objective": "Test headless packaging",
+    "successCriteria": [
+      "The package verifies"
+    ]
+  },
+  "model": {
+    "apiKey": "test-key-only",
+    "baseUrl": "https://example.com/v1",
+    "model": "test",
+    "vision": false
+  },
+  "outputName": "OneShot-standard-T-20261029-001",
+  "taskId": "T-20261029-001"
+}

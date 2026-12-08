@@ -1,0 +1,73 @@
+# Local runtime, generated releases and user data
+/.runtime/
+/.tmp/
+/.tmp_*/
+/dist/
+/bases/
+/orders/
+/output/
+/.github-local/
+/启动OneShot修复版.cmd
+
+# Python environments and caches
+/.venv/
+**/.venv/
+**/venv/
+**/.tmp/
+**/.tmp_*/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+
+# Node and browser caches
+**/node_modules/
+**/.next/
+**/.cache/
+**/*.WebView2/
+
+# Compiled/bundled outputs
+**/bin/
+**/obj/
+**/build/
+**/*.exe
+**/*.dll
+**/*.pyd
+**/*.msi
+**/*.whl
+**/*.zip
+**/*.7z
+**/*.rar
+**/*.bin
+**/*.pak
+**/*.asar
+
+# Credentials and local configuration
+**/.env
+**/.env.*
+**/model.key
+**/*.key
+**/*.pem
+**/*.pfx
+**/*.p12
+**/signature.bin
+**/identities.json
+**/settings.json
+**/orders.json
+**/cookies*
+**/Local State
+
+# Logs, diagnostics and local evidence
+**/*.log
+**/*.dmp
+**/*.etl
+**/*.trace
+**/.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test-generated demo payloads
+/tests/demo/bases/
+/tests/demo/orders/
+/tests/demo/state/

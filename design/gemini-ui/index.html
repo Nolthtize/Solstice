@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Solstice UI · 原版精简</title>
+  <style>
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      padding:32px;
+      background:#f4f5f7;
+      color:#1f2329;
+      font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;
+    }
+    .page{max-width:1040px;margin:0 auto;display:grid;gap:18px}
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:20px;
+      padding:18px 20px;
+      background:#fff;
+      border:1px solid #e3e7ed;
+      border-radius:8px;
+    }
+    .brand{display:flex;align-items:center;gap:12px}
+    .mark{
+      width:32px;height:34px;border-radius:7px;background:#1f2329;color:#fff;
+      display:grid;place-items:center;font-size:18px;font-weight:600;transform:rotate(-5deg);
+    }
+    h1{font-size:18px;margin:0}
+    header p{margin:2px 0 0;color:#9ba1ab;font-size:11px}
+    section{background:#fff;border:1px solid #e3e7ed;border-radius:8px;padding:18px 20px}
+    .section-head{
+      display:flex;align-items:baseline;justify-content:space-between;
+      padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #eef1f6;
+    }
+    h2{font-size:14px;margin:0}
+    .section-head span{font-size:11px;color:#9ba1ab}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+    a.item{
+      display:block;text-decoration:none;color:#1f2329;
+      padding:12px 14px;border:1px solid #e3e7ed;border-radius:6px;
+      background:#fafbfc;
+    }
+    a.item:hover{border-color:#3b6ef6;background:#eef3ff}
+    a.item strong{display:block;font-size:12.5px;margin-bottom:2px}
+    a.item span{display:block;color:#6b7280;font-size:11px}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand">
+        <div class="mark">1</div>
+        <div>
+          <h1>Solstice UI · 原版精简</h1>
+          <p>基于最初制作的界面，只删除重复和次要信息</p>
+        </div>
+      </div>
+      <span style="color:#9ba1ab;font-size:11px">design/gemini-ui</span>
+    </header>
+
+    <section>
+      <div class="section-head">
+        <h2>制作端</h2>
+        <span>builder/index.html</span>
+      </div>
+      <div class="grid">
+        <a class="item" href="builder/index.html?mock=1&page=orders">
+          <strong>任务列表</strong><span>原始表格结构与状态信息</span>
+        </a>
+        <a class="item" href="builder/index.html?mock=1&page=new">
+          <strong>新建任务</strong><span>精简分组、折叠可选配置、模型连接检测</span>
+        </a>
+        <a class="item" href="builder/index.html?mock=1&page=build">
+          <strong>构建任务</strong><span>步骤进度、实时日志与产物</span>
+        </a>
+        <a class="item" href="builder/index.html?mock=1&page=settings">
+          <strong>设置</strong><span>默认配置、签名与可用基座</span>
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>接收端</h2>
+        <span>receiver/index.html · 856×700</span>
+      </div>
+      <div class="grid">
+        <a class="item" href="receiver/index.html?preview=consent">
+          <strong>征求同意</strong><span>窗口内授权层</span>
+        </a>
+        <a class="item" href="receiver/index.html?preview=idle">
+          <strong>未授权</strong><span>准备中与空日志</span>
+        </a>
+        <a class="item" href="receiver/index.html?preview=running">
+          <strong>运行中</strong><span>状态、进度与操作记录</span>
+        </a>
+        <a class="item" href="receiver/index.html?preview=question">
+          <strong>等待回答</strong><span>单问题纯文本回答</span>
+        </a>
+        <a class="item" href="receiver/index.html?preview=done">
+          <strong>完成</strong><span>结果、本次记录与退出</span>
+        </a>
+        <a class="item" href="receiver/index.html?preview=cancelled">
+          <strong>停止</strong><span>中止结果与记录保留</span>
+        </a>
+        <a class="item" href="receiver/index.html?preview=failed">
+          <strong>失败</strong><span>失败步骤与诊断信息</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

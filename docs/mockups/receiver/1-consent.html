@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>接收端 · 授权</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="mark">1</div><div class="brand">OneShot</div>
+    <span class="dot"></span><span class="state">等待你的决定</span>
+    <div class="spacer"></div>
+    <button class="ghost">关闭</button>
+  </div>
+
+  <div style="position:relative;flex:1">
+    <div class="overlay">
+      <div class="backdrop"></div>
+      <div class="consent">
+        <div class="who">对方：李工 · 通过链接发来一个任务</div>
+        <h1>这台电脑上，有人想帮你做一件事</h1>
+        <p class="lead">只在这台电脑上做下面这一件事，不会远程控制你的电脑。</p>
+
+        <div class="goal">
+          <div class="k">这次要做的事</div>
+          <div class="v">帮我把「项目资料」这个分卷压缩包解压到桌面，并确认能打开</div>
+        </div>
+
+        <ul class="points">
+          <li><span class="tick">✓</span><span>只做这一件事，不会动你的其它文件</span></li>
+          <li><span class="tick">✓</span><span>每一步都显示在这个窗口里，随时能停</span></li>
+          <li><span class="tick">✓</span><span>做完才生成记录，发不发由你决定</span></li>
+        </ul>
+
+        <div class="note">
+          <label>有什么要补充的吗（可选）</label>
+          <input placeholder="例如：压缩包在 D 盘的「下载」里">
+        </div>
+
+        <div class="actions">
+          <button class="btn quiet">不同意，退出</button>
+          <button class="btn primary">同意，开始</button>
+        </div>
+        <div class="foot">退出会立刻关闭，不在这台电脑上留下文件</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

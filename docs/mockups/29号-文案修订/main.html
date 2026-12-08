@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>29号版式 · 主界面</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1600px;height:1000px;background:#e9edf3;font-family:"Microsoft YaHei",sans-serif;
+       color:#1f2329;-webkit-font-smoothing:antialiased}
+  .win{position:absolute;left:372px;top:130px;width:856px;height:700px;background:#fff;border-radius:14px;
+       box-shadow:0 18px 40px rgba(15,23,42,.12),0 2px 6px rgba(15,23,42,.06);overflow:hidden}
+  .bar{position:absolute;left:0;top:0;width:856px;height:38px;background:#fff;border-bottom:1px solid #e3e7ed}
+  .brand{position:absolute;left:18px;top:11px;font-size:12.5px;font-weight:700}
+  .task{position:absolute;left:82px;top:12px;font-size:11.5px;color:#6b7280}
+  .wc{position:absolute;top:12px;color:#8b93a1;font-size:14px;line-height:1;z-index:7}
+  .side{position:absolute;left:0;top:38px;width:214px;height:662px;background:#f9fafc;border-right:1px solid #e3e7ed}
+  .dot{position:absolute;left:20px;top:20px;width:10px;height:10px;border-radius:50%;background:#f5a623}
+  body.idle .dot{background:#9aa3af}
+  .status{position:absolute;left:38px;top:16px;font-size:15px;font-weight:700}
+  .m1{position:absolute;left:20px;top:48px;font-size:11.5px;color:#6b7280}
+  .m2{position:absolute;left:20px;top:68px;font-size:11.5px;color:#6b7280}
+  .hr{position:absolute;left:20px;width:174px;height:1px;background:#e3e7ed}
+  .btn-pause{position:absolute;left:20px;top:108px;width:174px;height:38px;border-radius:8px;background:#f4f5f8;
+    display:grid;place-items:center;font-size:12.5px;font-weight:700;color:#1f2329}
+  body.idle .btn-pause{color:#969ca6}
+  .btn-stop{position:absolute;left:20px;top:154px;width:174px;height:38px;border-radius:8px;background:#fff;
+    border:1.2px solid #f3c7c9;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:#e5484d}
+  body.idle .btn-stop{border-color:#e6e9ef;color:#969ca6}
+  .goal{position:absolute;left:20px;top:230px;font-size:12px;color:#6b7280}
+  .goal:after{content:"›";margin-left:6px;color:#6b7280}
+  .shots{position:absolute;left:20px;top:254px;font-size:12px;color:#6b7280}
+  .shots:after{content:"›";margin-left:6px}
+  .kill{position:absolute;left:20px;top:628px;font-size:10.5px;color:#6b7280}
+
+  .mx{position:absolute;left:238px;top:0;width:594px;height:662px}
+  .title{position:absolute;left:0;top:56px;font-size:14.5px;font-weight:700}
+  .eta{position:absolute;right:70px;top:58px;font-size:11.5px;color:#6b7280}
+  .track{position:absolute;left:0;top:84px;width:594px;height:5px;border-radius:3px;background:#eceff4;overflow:hidden}
+  .fill{height:100%;width:38%;background:#3b6ef6;border-radius:3px}
+
+  .q{position:absolute;left:0;top:104px;width:594px;height:178px;border-radius:10px;background:#fffbf0;
+     border:1.2px solid #f0d9a8}
+  .q .eyebrow{position:absolute;left:16px;top:13px;font-size:11.5px;font-weight:700;color:#b7791f}
+  .q .ask{position:absolute;left:16px;top:36px;font-size:15px}
+  .q .inp{position:absolute;left:16px;top:72px;width:562px;height:44px;border-radius:8px;background:#fff;
+     border:1px solid #e2e7ef;padding:13px 14px;font-size:12.5px;color:#aab0ba}
+  .q .hint{position:absolute;left:16px;top:134px;font-size:11px;color:#6b7280}
+  .q .submit{position:absolute;right:16px;top:124px;width:76px;height:36px;border-radius:7px;background:#3b6ef6;
+     display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+
+  .logs-title{position:absolute;left:0;top:306px;font-size:11.5px;color:#6b7280}
+  .logs{position:absolute;left:0;top:330px;width:594px}
+  .row{display:flex;gap:0;height:26px;align-items:flex-start}
+  .t{width:62px;font-size:11px;color:#969ca6;flex:none}
+  .s{font-size:11.5px;color:#374151;line-height:1.4}
+
+  .foot{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:10.5px;color:#969ca6}
+
+  body.idle .live{display:none}
+  body:not(.idle) .empty{display:none}
+  .wait{position:absolute;left:0;top:56px;font-size:14.5px;font-weight:700;color:#6b7280}
+  .wait-note{position:absolute;left:0;top:140px;font-size:12px;color:#969ca6}
+</style></head>
+<body>
+<div class="win">
+  <div class="bar">
+    <div class="brand">OneShot</div>
+    <div class="task">Task #20261029-001</div>
+    <div class="wc" style="right:64px">−</div>
+    <div class="wc" style="right:40px">□</div>
+    <div class="wc" style="right:16px">×</div>
+  </div>
+  <div class="side">
+    <div class="dot"></div>
+    <div class="status"><span class="live">等你回答</span><span class="empty">准备中</span></div>
+    <div class="m1"><span class="live">第 3/20 步</span><span class="empty">第 0/20 步</span></div>
+    <div class="m2"><span class="live">已用 06:12</span><span class="empty">已用 00:00</span></div>
+    <div class="hr" style="top:94px"></div>
+    <div class="btn-pause">暂停</div>
+    <div class="btn-stop">中止</div>
+    <div class="hr" style="top:214px"></div>
+    <div class="goal">目标</div>
+    <div class="shots">已截图 12 张</div>
+    <div class="kill">Ctrl+Alt+Q 立即停止</div>
+  </div>
+
+  <div class="mx">
+    <div class="live">
+      <div class="title">正在解压「项目资料」…</div>
+      <div class="eta">预计还要 1 分钟</div>
+      <div class="track"><div class="fill"></div></div>
+
+      <div class="q">
+        <div class="eyebrow">需要你补充</div>
+        <div class="ask">这个压缩包要密码才能打开，密码是什么？</div>
+        <div class="inp">直接写你看到的就行，例如：没有密码</div>
+        <div class="hint">这个回答只用在这台电脑上。</div>
+        <div class="submit">提交</div>
+      </div>
+
+      <div class="logs-title">日志</div>
+      <div class="logs">
+        <div class="row"><span class="t">12:41:03</span><span class="s">已找到「项目资料」的三个分卷</span></div>
+        <div class="row"><span class="t">12:41:20</span><span class="s">确认三个分卷都在同一个目录</span></div>
+        <div class="row"><span class="t">12:42:05</span><span class="s">准备解压到桌面上的「项目资料」</span></div>
+        <div class="row"><span class="t">12:43:11</span><span class="s">开始解压，已记录第 1 步</span></div>
+        <div class="row"><span class="t">12:44:02</span><span class="s">已解压 62%，还剩 48 个文件</span></div>
+        <div class="row"><span class="t">12:44:31</span><span class="s">解压完成，正在逐个检查文件是否完整</span></div>
+        <div class="row"><span class="t">12:45:02</span><span class="s">需要你确认一项信息，已暂停等待</span></div>
+      </div>
+    </div>
+
+    <div class="empty">
+      <div class="wait">等待授权…</div>
+      <div class="eta">预计 30–45 分钟</div>
+      <div class="track"></div>
+      <div class="wait-note">同意后，这里会显示当前正在做的事。</div>
+      <div class="logs-title">日志</div>
+      <div class="logs" style="color:#969ca6;font-size:11.5px">— 尚无记录 —</div>
+    </div>
+
+    <div class="foot">本次会话不接受自由输入，只能回答上方问题</div>
+  </div>
+</div>
+<script>
+  if (location.search.indexOf('idle') >= 0) document.body.classList.add('idle');
+</script>
+</body></html>

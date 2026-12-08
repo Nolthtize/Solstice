@@ -1,0 +1,1 @@
+{"newOverflow":"[]","connection":"{\"status\":\"success\",\"text\":\"已连接 · 3 个模型\",\"modelCount\":3}","modelMenuOpen":"{\"hidden\":false,\"options\":[\"deepseek-chat\",\"deepseek-reasoner\",\"qwen3-coder\"]}","selectedModel":"deepseek-reasoner","errorState":"{\"status\":\"error\",\"text\":\"无法连接，请检查网络或地址\"}"}

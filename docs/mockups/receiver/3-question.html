@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>接收端 · 提问</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="mark">1</div><div class="brand">OneShot</div>
+    <span class="dot" style="background:#d97706"></span><span class="state">在等你回答</span>
+    <div class="spacer"></div>
+    <button class="ghost">停止</button>
+  </div>
+
+  <div class="thread">
+    <div class="msg">
+      <div class="avatar ai">1</div>
+      <div class="bubble">
+        <p>三个分卷都找到了，但解压的时候提示需要密码。</p>
+        <div class="meta">10:26</div>
+      </div>
+    </div>
+
+    <div class="question">
+      <h3>需要你补充一下</h3>
+      <p class="q">这个压缩包有密码吗？如果有，请直接告诉我。</p>
+      <textarea placeholder="直接写你看到的就行，例如：没有密码 / 密码是 1234"></textarea>
+      <div class="row">
+        <span class="hint">回答只在这台电脑上使用，不会发送到别处</span>
+        <button class="btn primary">提交回答</button>
+      </div>
+    </div>
+
+    <div class="msg">
+      <div class="avatar sys">·</div>
+      <div class="sysline">在你回答之前，程序不会做任何新的操作。</div>
+    </div>
+  </div>
+
+  <div class="composer">
+    <div class="composer-inner">
+      <textarea placeholder="也可以先补充点别的" disabled></textarea>
+      <button class="send" disabled>↑</button>
+    </div>
+  </div>
+</div>
+</body></html>
