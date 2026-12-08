@@ -7,6 +7,7 @@ from typing import Callable
 
 from .common import STATE, error_dict
 from .service import Service
+from .models import list_models
 
 
 def envelope(method: Callable) -> Callable:
@@ -19,16 +20,22 @@ def envelope(method: Callable) -> Callable:
             draft = args[0] if args else kwargs.get("draft", {})
             model = draft.get("model", {}) if isinstance(draft, dict) else {}
             secret = model.get("apiKey", "") if isinstance(model, dict) else ""
+            if isinstance(draft, dict) and isinstance(draft.get("apiKey"), str):
+                secret = draft["apiKey"]
             return {"ok": False, "error": error_dict(exc, secret if isinstance(secret, str) else "")}
     return wrapped
 
 
 class Api:
-    """Expose exactly the fourteen bridge methods defined in contract v0.2."""
+    """Expose the native shell's explicitly allowed bridge methods."""
 
     def __init__(self, state_dir: Path = STATE) -> None:
         """Create the facade with an independently configurable state directory."""
         self._service = Service(state_dir)
+
+    @envelope
+    def listModels(self, options: dict) -> dict:
+        return list_models(options)
 
     @envelope
     def bootstrap(self) -> dict:

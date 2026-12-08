@@ -65,7 +65,7 @@ def test_api_contract(api: Api) -> None:
     """Expose only contracted public methods; unknown orders never raise to JS."""
     expected = {"bootstrap", "validate", "build", "status", "cancel", "orders", "reveal",
                 "openFolder", "pickFile", "pickFolder", "bases", "refreshBases",
-                "getSettings", "saveSettings"}
+                "getSettings", "saveSettings", "listModels"}
     assert {name for name in dir(api) if not name.startswith("_") and callable(getattr(api, name))} == expected
     for response in (api.status("unknown"), api.cancel("unknown"), api.pickFile("invalid"),
                      api.pickFolder(), api.reveal("not-present"), api.openFolder("not-present")):

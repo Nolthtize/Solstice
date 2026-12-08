@@ -1,0 +1,12 @@
+.brand{white-space:nowrap}
+.task{left:100px}
+.consent-title{letter-spacing:0}
+.warn-l1,.warn-l2{white-space:normal;line-height:1.6}
+.warn{height:116px}
+.warn-l1{top:37px}
+.warn-l2{top:73px}
+.consent-card{height:350px;margin-top:-175px}
+.consent-actions{top:266px;gap:12px}
+.consent-btn.secondary{width:150px}
+.foot{white-space:normal;line-height:1.6}
+.outcome p:empty{display:none}

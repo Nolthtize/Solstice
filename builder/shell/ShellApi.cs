@@ -15,7 +15,7 @@ namespace OneShot
     {
         private static readonly HashSet<string> methods = new HashSet<string>(new[] {
             "bootstrap", "validate", "build", "status", "cancel", "orders", "reveal",
-            "openFolder", "pickFile", "pickFolder", "bases", "refreshBases", "getSettings", "saveSettings"
+            "openFolder", "pickFile", "pickFolder", "bases", "refreshBases", "getSettings", "saveSettings", "listModels"
         });
         private readonly Form owner;
         private readonly WebView2 webView;
@@ -70,7 +70,7 @@ namespace OneShot
                     StartupDiagnostics.Write("Native API setup: document shim deferred until navigation");
                 }
             }
-            StartupDiagnostics.Write("Native API bridge ready (14 methods).");
+            StartupDiagnostics.Write("Native API bridge ready (15 methods).");
         }
 
         internal async Task InjectDocumentScriptAsync()

@@ -195,7 +195,7 @@ def write_package_docs(target: Path, *, bundled_bases: bool = False) -> None:
     )
     (target / "README.txt").write_text("Solstice Builder 便携制作端\n\n"
         "启动：双击 Solstice.exe。默认是真实制作模式。\n"
-        "版本：V2.1。\n"
+        "版本：V2.2。\n"
         "系统要求：Windows 10/11 x64、.NET Framework 4.8。随包包含固定版 Chromium/WebView2 与 VC++ 运行库，无需另行安装浏览器或 VC++ 运行时。\n\n"
         + ("本包已附带精简版与标准版基座，默认即可选择制作；全能版暂不可用。\n" if bundled_bases else
            "首次使用：在设置中选择已有的有效基座目录；本包不附带或覆盖 bases。\n")
@@ -212,7 +212,7 @@ def write_package_docs(target: Path, *, bundled_bases: bool = False) -> None:
     (target / "README.txt").write_text(
         "Solstice 便携制作端\n\n"
         "启动：双击 Solstice.exe。\n"
-        "版本：V2.1。\n"
+        "版本：V2.2。\n"
         "系统要求：Windows 10/11 x64、.NET Framework 4.8。已随包附带固定版本 Chromium/WebView2 与 VC++ 运行库，无需另装浏览器或 VC++ 运行时。\n\n"
         + ("本包已附带精简版与标准版基座，默认即可制作；全能版暂不可用。\n" if bundled_bases else
            "首次使用：在设置中选择已有的有效基座目录；本包不附带或覆盖 bases。\n")

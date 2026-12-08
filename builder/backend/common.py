@@ -20,7 +20,7 @@ else:
     PROJECT = Path(__file__).resolve().parents[2]
     STATE = Path(__file__).resolve().parent / ".state"
 EDITIONS = ("lite", "standard", "full")
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
 
 
 class BackendError(Exception):

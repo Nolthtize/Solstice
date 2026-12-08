@@ -11,6 +11,16 @@
     packing: "构建中", done: "已完成", failed: "失败", cancelled: "已取消" };
   const EDITION_LABELS = { lite: "精简版", standard: "标准版", full: "全能版" };
   const KEY_LABELS = { ready: "签名已就绪", missing: "尚未生成密钥", locked: "密钥不可用" };
+  const OFFICIAL_ENDPOINTS = Object.freeze([
+    { name: "DeepSeek", url: "https://api.deepseek.com/v1" },
+    { name: "OpenAI", url: "https://api.openai.com/v1" },
+    { name: "Moonshot Kimi", url: "https://api.moonshot.cn/v1" },
+    { name: "智谱", url: "https://open.bigmodel.cn/api/paas/v4" },
+    { name: "通义千问", url: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
+    { name: "豆包，不建议使用", url: "https://ark.cn-beijing.volces.com/api/v3" },
+    { name: "混元", url: "https://api.hunyuan.cloud.tencent.com/v1" },
+    { name: "千帆", url: "https://qianfan.baidubce.com/v2" }
+  ]);
   const TERMINAL = new Set(["done", "failed", "cancelled"]);
   const $ = id => document.getElementById(id);
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -18,7 +28,7 @@
   const state = { api: null, page: "orders", settings: null, bases: [], orders: [], draft: {},
     attachments: [], orderId: null, statuses: new Map(), drafts: new Map(), poll: null, epoch: 0,
     submitting: false, warningDraft: null, autoOutputName: null, cancelling: false, ready: false,
-    settingsEdited: false };
+    settingsEdited: false, modelCatalog: [], modelRequestId: 0 };
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -67,7 +77,7 @@
       return response;
     } catch {
       // Never reflect raw bridge exceptions: they could contain draft credentials.
-      const error = { code: "E_INTERNAL", message: "接口调用失败，请检查本地服务后重试", detail: { method } };
+      const error = { code: "E_INTERNAL", message: "请求失败，请检查本地服务后重试", detail: { method } };
       toast(error.message, error);
       return { ok: false, error };
     }
@@ -83,6 +93,151 @@
   function badge(status) {
     return element("span", `badge ${status === "done" ? "done" : status === "failed" ? "failed" : TERMINAL.has(status) ? "" : "active"}`,
       STATE_LABELS[status] || "处理中");
+  }
+  function modelId(model) {
+    return typeof model === "string" ? model : String(model?.id || model?.name || "").trim();
+  }
+  function setConnectionStatus(status, message) {
+    $("model-connection-status").dataset.status = status;
+    $("model-connection-text").textContent = message;
+    $("test-connection").disabled = status === "checking";
+    $("test-connection").textContent = status === "checking" ? "检测中…" : "测试连接";
+  }
+  function closeModelList() {
+    $("model-options").hidden = true;
+    $("model-name").setAttribute("aria-expanded", "false");
+  }
+  function openModelList() {
+    if (!state.modelCatalog.length) return;
+    closeUrlList();
+    $("model-options").hidden = false;
+    $("model-name").setAttribute("aria-expanded", "true");
+  }
+  function renderModelOptions(models) {
+    state.modelCatalog = models;
+    $("model-options").replaceChildren(...models.map(model => {
+      const id = modelId(model);
+      const option = button(id, () => {
+        $("model-name").value = id;
+        state.draft = collectDraft();
+        state.warningDraft = null;
+        clearIssues();
+        closeModelList();
+        updateSummary();
+        $("model-name").focus();
+      }, "model-option");
+      option.setAttribute("role", "option");
+      option.dataset.model = id;
+      return option;
+    }));
+    if (!models.length) closeModelList();
+  }
+  function resetModelProbe(message = "输入地址后自动检测") {
+    state.modelCatalog = [];
+    state.modelRequestId += 1;
+    renderModelOptions([]);
+    setConnectionStatus("idle", message);
+    updateUrlOptionActive();
+  }
+  function closeUrlList() {
+    $("url-options").hidden = true;
+    $("base-url").setAttribute("aria-expanded", "false");
+  }
+  function openUrlList() {
+    closeModelList();
+    $("url-options").hidden = false;
+    $("base-url").setAttribute("aria-expanded", "true");
+  }
+  function updateUrlOptionActive() {
+    const current = $("base-url").value.trim().replace(/\/+$/, "");
+    for (const option of $("url-options").querySelectorAll(".url-option")) {
+      const active = option.dataset.url === current;
+      option.classList.toggle("active", active);
+      option.setAttribute("aria-selected", String(active));
+    }
+  }
+  function renderUrlOptions() {
+    $("url-options").replaceChildren(...OFFICIAL_ENDPOINTS.map(endpoint => {
+      const option = element("button", "model-option url-option");
+      option.type = "button";
+      option.setAttribute("role", "option");
+      option.dataset.url = endpoint.url;
+      option.title = `${endpoint.url} (${endpoint.name})`;
+      option.append(
+        element("span", "url-option-url", endpoint.url),
+        element("span", "url-option-vendor", `(${endpoint.name})`)
+      );
+      option.addEventListener("click", () => {
+        $("base-url").value = endpoint.url;
+        formChanged();
+        closeUrlList();
+        updateUrlOptionActive();
+        void testModelConnection({ openList: true });
+      });
+      return option;
+    }));
+    updateUrlOptionActive();
+  }
+  async function fetchModelsDirect(baseUrl, apiKey) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/models`, {
+        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        return { ok: false, error: { message: response.status === 401 || response.status === 403 ? "API Key 无效" : `服务返回 ${response.status}` } };
+      }
+      const payload = await response.json();
+      return { ok: true, data: { models: Array.isArray(payload?.data) ? payload.data : [] } };
+    } catch (error) {
+      return { ok: false, error: { message: error?.name === "AbortError" ? "连接超时" : "无法连接到这个地址" } };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+  async function requestModelList(baseUrl, apiKey) {
+    if (state.api && typeof state.api.listModels === "function") {
+      try { return await state.api.listModels({ baseUrl, apiKey }); }
+      catch { return { ok: false, error: { message: "无法连接到这个地址" } }; }
+    }
+    return fetchModelsDirect(baseUrl, apiKey);
+  }
+  async function testModelConnection({ openList = false } = {}) {
+    const rawUrl = $("base-url").value.trim();
+    if (!rawUrl) {
+      resetModelProbe("请先填写 API 地址");
+      setConnectionStatus("error", "请先填写 API 地址");
+      return false;
+    }
+    if (!/^https:\/\//i.test(rawUrl)) {
+      resetModelProbe();
+      setConnectionStatus("error", "地址需要以 https:// 开头");
+      return false;
+    }
+    const requestId = ++state.modelRequestId;
+    closeModelList();
+    setConnectionStatus("checking", "正在检查地址与模型列表…");
+    const result = await requestModelList(rawUrl, $("api-key").value.trim());
+    if (requestId !== state.modelRequestId) return false;
+    if (!result?.ok) {
+      renderModelOptions([]);
+      setConnectionStatus("error", result?.error?.message || "连接失败");
+      return false;
+    }
+    const models = (Array.isArray(result.data?.models) ? result.data.models : [])
+      .map(model => typeof model === "string" ? { id: model } : model)
+      .filter(model => modelId(model));
+    if (!models.length) {
+      renderModelOptions([]);
+      setConnectionStatus("error", "已连接，但没有可用模型");
+      return false;
+    }
+    renderModelOptions(models);
+    setConnectionStatus("success", `已连接 · ${models.length} 个模型`);
+    if (openList) openModelList();
+    return true;
   }
 
   function stopPolling() {
@@ -118,6 +273,10 @@
       if (settings.ok) state.settings = settings.data;
       if (bases.ok) state.bases = bases.data;
       renderSettings(); renderBases();
+    } else if (page === "new" && USE_MOCK && /^https:\/\//i.test($("base-url").value)) {
+      window.setTimeout(() => {
+        if (state.page === "new") void testModelConnection();
+      }, 250);
     }
   }
   function startPolling() {
@@ -160,7 +319,7 @@
     if (!state.orders.length) {
       const empty = element("div", "empty-state");
       empty.append(element("div", "empty-symbol", "▱"), element("h2", "", "还没有任务"),
-        element("p", "", "从一个清晰的目标开始，制作你的第一个任务包。"),
+        element("p", "", ""),
         button("＋ 新建任务", newOrder, "button primary"));
       container.append(empty);
       return;
@@ -183,7 +342,7 @@
         open.disabled = !record.zipPath; copy.disabled = !record.sha256;
         const rebuild = button("重新生成", () => rebuildOrder(record.orderId), "link-button");
         rebuild.disabled = !state.drafts.has(record.orderId);
-        rebuild.title = rebuild.disabled ? "此任务的原始 Draft 不在当前会话中；请新建任务" : "将原始 Draft 填回表单";
+        rebuild.title = rebuild.disabled ? "当前会话中没有该任务的原始草稿，请新建任务" : "将原始草稿填回表单";
         actions.append(open, copy, rebuild);
       }
       id.append(actions);
@@ -214,7 +373,7 @@
     const settings = state.settings || { defaultModel: { baseUrl: "", model: "" }, defaultRecipient: "" };
     state.draft = { edition: state.bases.find(item => item.edition === "standard" && item.ok)?.edition || state.bases.find(item => item.ok)?.edition || "standard",
       goal: { objective: "", successCriteria: [], deadlineMinutes: 30 },
-      context: { note: "", attachments: [] }, model: { ...settings.defaultModel, apiKey: "", vision: false },
+      context: { note: "", attachments: [] }, model: { ...settings.defaultModel, apiKey: "", vision: true },
       allow: { computerUse: false, irreversible: false, systemWrite: false },
       diagnostics: { enabled: true, recipient: settings.defaultRecipient } };
     fillDraft(state.draft); void navigate("new");
@@ -238,8 +397,7 @@
       else input.value = Array.isArray(value) ? value.join("\n") : value ?? "";
     }
     state.warningDraft = null;
-    clearIssues(); renderAttachments(); updateSummary();
-    $("task-id-label").textContent = draft.taskId || "提交校验后生成任务编号";
+    clearIssues(); renderAttachments(); resetModelProbe(); updateSummary();
   }
   function collectDraft() {
     const data = clone(state.draft);
@@ -264,21 +422,15 @@
       radio.value = base.edition; radio.disabled = !base.ok; radio.checked = state.draft.edition === base.edition;
       label.append(radio, element("strong", "", EDITION_LABELS[base.edition] || base.name),
         element("small", "", base.ok ? sizeLabel(base.sizeBytes) : "暂不可用"));
-      const details = element("details", "cap-info");
-      const summary = element("summary", "", "ⓘ");
-      summary.setAttribute("aria-label", `${EDITION_LABELS[base.edition] || base.name}能力`);
-      const tooltip = element("div", "cap-tooltip");
-      tooltip.append(element("strong", "", base.ok ? base.version : "暂不可用"),
-        element("span", "", base.capabilities.length ? base.capabilities.join(" · ") : "基座缺失或损坏"));
-      details.append(summary, tooltip); card.append(label, details); container.append(card);
+      card.append(label); container.append(card);
     }
     $("settings-bases").replaceChildren(...state.bases.map(base => {
       const item = element("div", "settings-base");
       const heading = element("div", "label-row");
       heading.append(element("strong", "", EDITION_LABELS[base.edition] || base.name),
         element("span", `badge ${base.ok ? "done" : ""}`, base.ok ? "可用" : "暂不可用"));
-      item.append(heading, element("p", "", base.ok ? `${base.version} · ${sizeLabel(base.sizeBytes)}` : "基座缺失或损坏"),
-        element("p", "mono", base.path));
+      item.title = base.path;
+      item.append(heading, element("p", "", base.ok ? `${base.version} · ${sizeLabel(base.sizeBytes)}` : "基座缺失或损坏"));
       return item;
     }));
     updateSummary();
@@ -304,10 +456,8 @@
     $("summary-size").textContent = sizeLabel(base?.sizeBytes);
     $("summary-files").textContent = `${state.attachments.length} 个`;
     $("summary-sign").textContent = KEY_LABELS[state.settings?.signKeyStatus] || "未知";
-    $("summary-folder").textContent = state.settings?.outputDir || "";
-    $("summary-caps").replaceChildren(...(base?.capabilities || []).map(capability => element("span", "chip", capability)));
     $("start-build").disabled = state.submitting || !state.ready || !base?.ok;
-    $("start-build").textContent = state.submitting ? "正在提交…" : state.warningDraft ? "已了解提醒，继续构建 →" : "校验并构建 →";
+    $("start-build").textContent = state.submitting ? "正在提交…" : state.warningDraft ? "已知晓提醒，继续生成" : "生成安装包";
   }
   function renderAttachments() {
     $("attachments").replaceChildren(...state.attachments.map((attachment, index) => {
@@ -351,8 +501,8 @@
     if (issues.length) {
       const errors = issues.filter(item => item.severity === "error").length;
       $("issue-summary").hidden = false;
-      $("issue-summary").textContent = errors ? `${errors} 项需要修改。${issues.filter(item => item.severity === "error").map(item => item.message).join("；")}` :
-        `${issues.length} 项提醒。请确认后再次点击构建。`;
+      $("issue-summary").textContent = errors ? `请检查必填信息是否遗漏，错误` :
+        `有 ${issues.length} 项提醒，确认无误后请再次点击构建。`;
     }
   }
   function formChanged() {
@@ -414,7 +564,7 @@
     $("cancel-build").hidden = done;
     $("cancel-build").disabled = state.cancelling;
     $("cancel-build").textContent = state.cancelling ? "正在取消…" : "取消构建";
-    $("build-hint").textContent = USE_MOCK ? "演示模式：路径与哈希为模拟数据，不会创建文件。" : done ? "任务已结束。" : "可以离开此页，任务仍在后台运行。";
+    $("build-hint").textContent = USE_MOCK ? "演示模式：路径与哈希为模拟数据，不会创建文件。" : done ? "任务已结束。" : "任务正在后台运行，您可离开此页。";
     const result = $("build-result"); result.hidden = !done; result.replaceChildren();
     result.classList.toggle("failed", status.state === "failed");
     if (status.state === "done" && status.result) {
@@ -482,7 +632,6 @@
     const response = await call("bootstrap");
     if (response.ok) {
       state.settings = response.data.settings; state.bases = response.data.bases; state.orders = response.data.orders;
-      $("app-version").textContent = response.data.app.version;
     } else {
       const [settings, bases] = await Promise.all([call("getSettings"), call("bases")]);
       if (settings.ok) state.settings = settings.data;
@@ -492,6 +641,10 @@
     $("environment-label").textContent = USE_MOCK ? "模拟模式" : state.ready ? "本地服务已连接" : "服务不可用";
     renderBases(); renderOrders();
     if (!state.settingsEdited) renderSettings();
+    const initialPage = new URLSearchParams(location.search).get("page");
+    if (initialPage === "new") newOrder();
+    else if (USE_MOCK && initialPage === "build") { state.orderId = state.orders.find(item => item.status === "building")?.orderId; $("nav-build").hidden = false; void navigate("build"); }
+    else if (initialPage && Object.hasOwn(PAGE_LABELS, initialPage)) void navigate(initialPage);
     // Initialization only supplies data. Never navigate or refill an in-flight
     // draft when a delayed startup response arrives after the user's click.
   }
@@ -506,6 +659,71 @@
   $("draft-form").addEventListener("submit", submitDraft);
   $("draft-form").addEventListener("input", formChanged);
   $("draft-form").addEventListener("change", formChanged);
+  $("test-connection").addEventListener("click", () => testModelConnection({ openList: true }));
+  renderUrlOptions();
+  $("base-url").addEventListener("click", () => {
+    if ($("url-options").hidden) openUrlList();
+    else closeUrlList();
+  });
+  $("base-url").addEventListener("change", () => {
+    if (/^https:\/\//i.test($("base-url").value.trim())) void testModelConnection({ openList: true });
+    else resetModelProbe("输入地址后自动检测");
+  });
+  $("base-url").addEventListener("input", updateUrlOptionActive);
+  $("base-url").addEventListener("keydown", event => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      openUrlList();
+      $("url-options").querySelector(".url-option")?.focus();
+    } else if (event.key === "Escape") closeUrlList();
+  });
+  $("url-options").addEventListener("keydown", event => {
+    const options = [...$("url-options").querySelectorAll(".url-option")];
+    const current = options.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      options[Math.min(options.length - 1, current + 1)]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (current <= 0) $("base-url").focus();
+      else options[current - 1].focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeUrlList();
+      $("base-url").focus();
+    }
+  });
+  $("api-key").addEventListener("change", () => {
+    if (/^https:\/\//i.test($("base-url").value.trim())) void testModelConnection({ openList: true });
+  });
+  $("model-name").addEventListener("click", openModelList);
+  $("model-name").addEventListener("keydown", event => {
+    if (event.key === "ArrowDown" && state.modelCatalog.length) {
+      event.preventDefault();
+      openModelList();
+      $("model-options").querySelector(".model-option")?.focus();
+    } else if (event.key === "Escape") closeModelList();
+  });
+  $("model-options").addEventListener("keydown", event => {
+    const options = [...$("model-options").querySelectorAll(".model-option")];
+    const current = options.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      options[Math.min(options.length - 1, current + 1)]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (current <= 0) $("model-name").focus();
+      else options[current - 1].focus();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeModelList();
+      $("model-name").focus();
+    }
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".model-combobox")) closeModelList();
+    if (!event.target.closest(".url-combobox")) closeUrlList();
+  });
   $("add-attachment").addEventListener("click", async () => {
     const response = await call("pickFile", "any");
     if (response.ok && response.data.path) {

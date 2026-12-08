@@ -151,6 +151,7 @@
     $("goal").disabled = !state.metadata;
     setText("shots", text("main.link.shots", { n: 0 }));
     $("shots").title = text("ui.shots_unavailable");
+    $("shots").hidden = true;
     // Round limits are budgets, not a completion percentage or an ETA.
     $("track").classList.toggle("indeterminate", active && !s.paused && s.state !== "waiting_user");
     $("track").title = text("ui.progress_limit");
@@ -198,9 +199,9 @@
       document.body.dataset.engine = metadata.engine || "";
       const permissions = metadata.permissions || {};
       if (permissions.systemWrite)
-        $("warn-line2").textContent = "本次任务允许下载并运行经验证的安装程序，并调整完成目标所需的设置。";
+        $("warn-line2").textContent = "本次任务允许下载并运行已验证的安装程序，并调整完成任务所需的系统设置。";
       else if (permissions.computerUse)
-        $("warn-line2").textContent = "本次任务允许操作本次任务打开的窗口；不会下载或安装其它软件。";
+        $("warn-line2").textContent = "本次任务仅限操作当前打开的窗口，不会下载或安装其他软件。";
       if (metadata.engine === "fake") { setText("preview-label", text("ui.fake_engine")); $("preview-label").hidden = false; }
       setGoalTitle(metadata.objective);
       setText("task-id", "Task #" + String(metadata.taskId || "").replace(/^T-/, ""));
@@ -339,7 +340,7 @@
     $("report-error").hidden = !result.reportError;
     if (result.reportError) {
       const path = result.reportError.diagnosticsPath || result.reportError.path || result.reportPath || "";
-      setText("report-error", (result.state === "done" ? text("err.report_failed") : text("ui.report_failed")) + "\n" + text("err.report_failed_note") + (path ? "\n" + path : ""));
+      setText("report-error", result.state === "done" ? text("err.report_failed") : text("ui.report_failed") + (path ? "\n" + path : ""));
     }
     setText("finish", text(result.state === "done" ? "done.finish" : "done.quiet"));
     setText("outcome-note", hasReport ? text("done.note") : "");

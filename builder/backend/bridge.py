@@ -14,7 +14,7 @@ from .common import BackendError, STATE, error_dict
 METHODS = frozenset({
     "bootstrap", "validate", "build", "status", "cancel", "orders", "reveal",
     "openFolder", "pickFile", "pickFolder", "bases", "refreshBases",
-    "getSettings", "saveSettings",
+    "getSettings", "saveSettings", "listModels",
 })
 MAX_LINE = 1024 * 1024
 

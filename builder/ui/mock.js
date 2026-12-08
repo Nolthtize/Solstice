@@ -12,7 +12,7 @@ const mockApi = (() => {
   let lastOrderTime = 0;
   let fileSequence = 0;
   const settings = {
-    defaultModel: { baseUrl: "https://api.example.com/v1", model: "deepseek-chat" },
+    defaultModel: { baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
     defaultRecipient: "演示接收人",
     outputDir: "C:\\OneShot\\orders",
     basesDir: "C:\\OneShot\\bases",
@@ -28,6 +28,11 @@ const mockApi = (() => {
       sizeBytes: 0, ok: false, capabilities: [] }
   ];
   const steps = ["validating", "copying_base", "writing_config", "generating_manifest", "signing", "packing", "verifying"];
+  const modelCatalog = [
+    { id: "deepseek-chat" },
+    { id: "deepseek-reasoner" },
+    { id: "qwen3-coder" }
+  ];
   const pad = n => String(n).padStart(2, "0");
   const datePart = date => `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
   const timePart = date => `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
@@ -36,9 +41,9 @@ const mockApi = (() => {
   function seedOrders() {
     // Preview jobs remain visible and do not occupy the single-build slot.
     return [
-      [1, "standard", "安装 QQ 并确认能够正常打开", "done"],
-      [2, "lite", "整理桌面上的工作文件", "done"],
-      [3, "standard", "检查应用启动异常", "building"]
+      [1, "standard", "清理系统临时缓存并修复默认浏览器文件关联", "done"],
+      [2, "lite", "把「项目资料」压缩包解压到桌面并校验完整性", "done"],
+      [3, "standard", "排查网络连接重置与 DNS 解析异常", "building"]
     ].map(([index, edition, goal, status]) => {
       const created = new Date(Date.now() - (4 - index) * 20 * 60 * 1000);
       const orderId = `b_${datePart(created)}_${timePart(created)}`;
@@ -236,6 +241,19 @@ const mockApi = (() => {
     pickFolder() { return success({ path: "C:\\OneShot\\deliveries" }); },
     bases() { return success(baseList); },
     refreshBases() { return success(baseList); },
+    async listModels({ baseUrl, apiKey } = {}) {
+      await new Promise(resolve => setTimeout(resolve, 420));
+      if (typeof baseUrl !== "string" || !/^https:\/\//i.test(baseUrl)) {
+        return failure("E_MODEL_URL", "API 地址需要以 https:// 开头");
+      }
+      if (/fail|invalid|offline/i.test(baseUrl)) {
+        return failure("E_MODEL_CONNECT", "无法连接，请检查网络或地址");
+      }
+      if (apiKey && !/^[a-z0-9\-_]{8,}$/i.test(apiKey)) {
+        return failure("E_MODEL_AUTH", "API Key 格式不正确");
+      }
+      return success({ models: clone(modelCatalog) });
+    },
     getSettings() { return success(settings); },
     saveSettings(patch) {
       if (!patch || typeof patch !== "object" || Array.isArray(patch)) return failure("E_SCHEMA", "设置必须是对象");

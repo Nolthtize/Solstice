@@ -1,0 +1,139 @@
+/* Minimal refinements on the original Solstice builder layout. */
+.brand{margin-bottom:26px}
+.topbar{justify-content:flex-start}
+.topbar #page-label{font-size:13px;font-weight:600;color:var(--ink)}
+
+/* Optional content stays available without occupying the first screen. */
+.optional-panel{overflow:visible}
+.optional-panel>summary{
+  list-style:none;
+  cursor:pointer;
+  padding:16px 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:var(--font-small);
+  font-weight:600;
+}
+.optional-panel>summary::-webkit-details-marker{display:none}
+.optional-panel>summary::after{
+  content:"展开";
+  font-size:var(--font-tiny);
+  font-weight:400;
+  color:var(--faint);
+}
+.optional-panel[open]>summary{border-bottom:1px solid var(--line)}
+.optional-panel[open]>summary::after{content:"收起"}
+.optional-panel>summary>span:first-child{display:flex;align-items:center;gap:9px}
+.optional-body{padding:0 20px 20px}
+.optional-body>.field{margin-top:18px}
+.compact-field{margin-top:12px}
+
+/* Compact model discovery controls. */
+.url-options{max-height:264px}
+.url-option{display:flex;align-items:baseline;gap:8px}
+.url-option-url{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.url-option-vendor{
+  flex-shrink:0;
+  color:var(--faint);
+  font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+  font-size:var(--font-tiny);
+}
+.url-option.active{background:var(--blue-soft)}
+.inline-action{
+  border:0;
+  padding:0;
+  background:transparent;
+  color:var(--blue);
+  font-size:var(--font-tiny);
+  font-weight:500;
+}
+.inline-action:hover:not(:disabled){text-decoration:underline}
+.inline-action:disabled{color:var(--faint);cursor:wait}
+.connection-status{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-height:17px;
+  margin-top:5px;
+  font-size:var(--font-tiny);
+  color:var(--faint);
+}
+.connection-dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#b8bec8;
+  flex-shrink:0;
+}
+.connection-status[data-status="checking"]{color:var(--sub)}
+.connection-status[data-status="checking"] .connection-dot{
+  background:var(--blue);
+  animation:pulse 1s ease-in-out infinite;
+}
+.connection-status[data-status="success"]{color:var(--green)}
+.connection-status[data-status="success"] .connection-dot{background:var(--green)}
+.connection-status[data-status="error"]{color:var(--red)}
+.connection-status[data-status="error"] .connection-dot{background:var(--red)}
+@keyframes pulse{50%{opacity:.35}}
+.model-combobox{position:relative;min-width:0}
+.model-options{
+  position:absolute;
+  z-index:40;
+  top:calc(100% + 4px);
+  left:0;
+  right:0;
+  max-height:180px;
+  overflow:auto;
+  padding:4px;
+  border:1px solid #cfd6e2;
+  border-radius:var(--radius-sm);
+  background:var(--bg);
+  box-shadow:0 10px 24px rgba(31,35,41,.13);
+}
+.model-option{
+  width:100%;
+  padding:7px 8px;
+  border:0;
+  border-radius:3px;
+  background:transparent;
+  color:var(--ink);
+  font:var(--font-small)/1.5 Consolas,"Cascadia Code",monospace;
+  text-align:left;
+}
+.model-option:hover,.model-option:focus-visible{
+  outline:0;
+  background:var(--blue-soft);
+}
+
+/* Trim repeated summary chrome while preserving all decision-critical facts. */
+.summary .summary-header{
+  display:flex;
+  align-items:baseline;
+  justify-content:flex-start;
+  padding-bottom:10px;
+}
+.summary .summary-header h2{margin:0}
+.summary-base{padding-top:12px;text-align:left}
+.summary-facts{margin:14px 0 12px;padding-bottom:10px}
+.summary-facts>div{margin:6px 0}
+.summary .field{margin-top:10px}
+.summary-note{text-align:left;margin-top:8px}
+#start-build{justify-content:center}
+
+/* Technical signing details remain available on demand. */
+.sign-copy{min-width:0}
+.key-details{margin-top:3px}
+.key-details summary{
+  list-style:none;
+  cursor:pointer;
+  color:var(--faint);
+  font-size:var(--font-tiny);
+}
+.key-details summary::-webkit-details-marker{display:none}
+.key-details p{margin-top:5px}

@@ -4,7 +4,7 @@
   if (window !== window.top || location.origin !== "https://app.local") return;
   const methods = ["bootstrap", "validate", "build", "status", "cancel", "orders",
     "reveal", "openFolder", "pickFile", "pickFolder", "bases", "refreshBases",
-    "getSettings", "saveSettings"];
+    "getSettings", "saveSettings", "listModels"];
   const session = crypto.randomUUID();
   const pending = new Map();
   let sequence = 0;
