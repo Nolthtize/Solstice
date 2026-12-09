@@ -20,7 +20,11 @@ def main() -> None:
                         help="Show the isolated test window for a scheduling comparison")
     parser.add_argument("--bases-directory", type=Path,
                         help="Explicit test fixture bases, never evidence for the final execution payload")
+    parser.add_argument("--build-timeout-seconds", type=int, default=1800,
+                        help="Per-build wall-clock budget, including external-drive verification")
     args = parser.parse_args()
+    if not 0 < args.build_timeout_seconds <= 2147483:
+        parser.error("--build-timeout-seconds must be between 1 and 2147483")
     release, workspace = args.release.resolve(), args.workspace.resolve()
     if not (release / "READY").is_file():
         raise ValueError("The maker release is not ready")
@@ -37,6 +41,14 @@ def main() -> None:
     backend = application / ".runtime/OneShotBackend.exe"
     shutil.copyfile(release / ".runtime/OneShotBackend.exe", backend)
     shutil.copyfile(release / ".runtime/OneShotLauncher.exe", application / ".runtime/OneShotLauncher.exe")
+    # Match the published backend's app-local runtime. Omitting these files
+    # makes the production bridge correctly reject the incomplete test copy.
+    for name in ("vcruntime140.dll", "vcruntime140_1.dll", "vc-runtime.json"):
+        source = release / ".runtime" / name
+        destination = application / ".runtime" / name
+        shutil.copyfile(source, destination)
+        if hashlib.sha256(destination.read_bytes()).digest() != hashlib.sha256(source.read_bytes()).digest():
+            raise ValueError("Copied maker VC runtime differs from release: " + name)
     shutil.copytree(release / "runtime/webview2", application / "runtime/webview2")
     if hashlib.sha256(backend.read_bytes()).digest() != hashlib.sha256((release / ".runtime/OneShotBackend.exe").read_bytes()).digest():
         raise ValueError("Copied maker backend differs from release")
@@ -55,6 +67,7 @@ def main() -> None:
     temporary.mkdir()
     environment = {**os.environ, "TEMP": str(temporary), "TMP": str(temporary), "PYTHONPATH": ""}
     environment["ONESHOT_SMOKE_EXPECTED_BASES"] = str(bases_directory)
+    environment["ONESHOT_SMOKE_BUILD_TIMEOUT_SECONDS"] = str(args.build_timeout_seconds)
     subprocess.run([str(CSC), "/nologo", "/target:exe", "/platform:x64", "/optimize+", "/warn:4", "/warnaserror+",
         "/codepage:65001", "/main:OneShot.MakerLinkedSmoke", "/win32manifest:" + str(shell / "app.manifest"),
         "/out:" + str(executable), *["/reference:" + name for name in (
@@ -73,7 +86,7 @@ def main() -> None:
     process = subprocess.Popen(command, cwd=workspace, env=environment,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8-sig")
     try:
-        stdout, stderr = process.communicate(timeout=900)
+        stdout, stderr = process.communicate(timeout=2 * args.build_timeout_seconds + 900)
     finally:
         if process.poll() is None:
             subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],

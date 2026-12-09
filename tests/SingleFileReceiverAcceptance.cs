@@ -91,6 +91,7 @@ internal static class SingleFileReceiverAcceptance
         Require(source != null && File.Exists(source) && workspace != null, "--exe and --workspace are required.");
         Require(!File.Exists(Path.Combine(workspace, "singlefile-acceptance.json")), "Use a fresh acceptance workspace.");
         Require(startupBudget > 0 && previewBudget > 0 && runBudget > 0, "Stage budgets must be positive.");
+        final["budgetsMs"] = new { startup = startupBudget, preview = previewBudget, run = runBudget };
         Directory.CreateDirectory(workspace);
         Stage("copy-single-executable");
         string application = Path.Combine(workspace, "application");
@@ -136,6 +137,7 @@ internal static class SingleFileReceiverAcceptance
         start.EnvironmentVariables.Remove("WEBVIEW2_USER_DATA_FOLDER");
         start.EnvironmentVariables["TEMP"] = temporary; start.EnvironmentVariables["TMP"] = temporary;
         Stage(scenario + ":launch-production-exe");
+        DateTime launchedAt = DateTime.UtcNow;
         using (Process product = Process.Start(start))
         using (OwnedJob job = new OwnedJob(product))
         {
@@ -249,6 +251,14 @@ internal static class SingleFileReceiverAcceptance
                 check["isolatedTempEmpty"] = true; check["passed"] = true;
                 Stage(scenario + ":passed");
             }
+            catch
+            {
+                // Collect before closing the owned Job destroys the failed scene.
+                // Restrict this to the test launcher, its descendants and TEMP;
+                // command lines and unrelated desktop windows are never recorded.
+                CollectFailureDiagnostics(product, temporary, root, launchedAt, check);
+                throw;
+            }
             finally
             {
                 if (cdp != null) cdp.Dispose();
@@ -257,6 +267,63 @@ internal static class SingleFileReceiverAcceptance
                 // contains an interrupted/failed test; it never targets host apps.
             }
         }
+    }
+
+    private static void CollectFailureDiagnostics(Process product, string temporary, string root,
+        DateTime launchedAt, Dictionary<string, object> check)
+    {
+        try
+        {
+            List<ProcessInfo> processes = SnapshotProcesses();
+            HashSet<int> owned = Descendants(processes, product.Id);
+            List<object> children = new List<object>();
+            foreach (ProcessInfo item in processes)
+                if (owned.Contains(item.Id)) children.Add(new { id = item.Id, parent = item.Parent, name = item.Name });
+            List<object> windows = new List<object>();
+            EnumWindows(delegate(IntPtr window, IntPtr unused)
+            {
+                uint pid; GetWindowThreadProcessId(window, out pid);
+                if (owned.Contains((int)pid) && IsWindowVisible(window))
+                {
+                    StringBuilder title = new StringBuilder(256), kind = new StringBuilder(64);
+                    GetWindowText(window, title, title.Capacity); GetClassName(window, kind, kind.Capacity);
+                    windows.Add(new { process = pid, title = title.ToString(), windowClass = kind.ToString() });
+                }
+                return true;
+            }, IntPtr.Zero);
+            List<object> extractions = new List<object>();
+            foreach (string directory in Directory.GetDirectories(temporary, "os-sfx-*"))
+            {
+                List<object> files = new List<object>();
+                foreach (string relative in new [] { ".owned", "OneShot/OneShot.exe", "OneShot/ui/index.html",
+                    "OneShot/runtime/OneShotReceiverBackend.exe", "OneShot/runtime/webview2/msedgewebview2.exe" })
+                {
+                    string path = Path.Combine(directory, relative.Replace('/', Path.DirectorySeparatorChar));
+                    FileInfo item = new FileInfo(path);
+                    files.Add(new { path = relative, exists = item.Exists, bytes = item.Exists ? item.Length : 0 });
+                }
+                extractions.Add(new { directory = Path.GetFileName(directory), files = files });
+            }
+            List<string> savedLogs = new List<string>();
+            int sequence = 0;
+            foreach (string path in new [] { Path.Combine(Path.GetDirectoryName(executable), "OneShot-launch-error.txt"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OneShot", "logs", "launcher-error.txt") })
+            {
+                if (!File.Exists(path) || File.GetLastWriteTimeUtc(path) < launchedAt) continue;
+                string name = "launcher-error-" + (++sequence) + ".txt";
+                using (StreamReader reader = File.OpenText(path))
+                {
+                    char[] buffer = new char[16384]; int count = reader.Read(buffer, 0, buffer.Length);
+                    File.WriteAllText(Path.Combine(root, name), new string(buffer, 0, count), new UTF8Encoding(false));
+                }
+                savedLogs.Add(name);
+            }
+            object diagnostics = new { stage = stage, launcherExited = product.HasExited,
+                processes = children, windows = windows, extractions = extractions, launcherLogs = savedLogs };
+            check["failureDiagnostics"] = diagnostics;
+            File.WriteAllText(Path.Combine(root, "failure-diagnostics.json"), Json.Serialize(diagnostics), new UTF8Encoding(false));
+        }
+        catch (Exception error) { check["diagnosticCollectionError"] = error.GetType().Name; }
     }
 
     private static async Task<Uri> WaitForTarget(int port, Process product, int milliseconds)

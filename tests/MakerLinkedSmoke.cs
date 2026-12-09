@@ -25,6 +25,8 @@ namespace OneShot
         private static bool visible;
         private static bool earlyNewOrderOpened, earlyDraftPreserved;
         private static long earlyNewOrderElapsedMs;
+        private static int buildTimeoutMilliseconds = 1800000;
+        private static string stage = "startup", failure;
         private const string TestKey = "TEST-ONLY-NO-LIVE-MODEL";
 
         [STAThread]
@@ -33,6 +35,14 @@ namespace OneShot
             Console.OutputEncoding = new UTF8Encoding(false);
             workspace = Path.GetFullPath(args[0]);
             visible = Array.IndexOf(args, "--visible") >= 0;
+            string budget = Environment.GetEnvironmentVariable("ONESHOT_SMOKE_BUILD_TIMEOUT_SECONDS");
+            if (!String.IsNullOrEmpty(budget))
+            {
+                int seconds;
+                if (!Int32.TryParse(budget, out seconds) || seconds <= 0 || seconds > Int32.MaxValue / 1000)
+                    throw new ArgumentException("The build timeout must be a positive number of seconds.");
+                buildTimeoutMilliseconds = seconds * 1000;
+            }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using (ShellForm form = new ShellForm(Path.Combine(workspace, "state")))
@@ -54,7 +64,11 @@ namespace OneShot
                 form.Shown += async delegate
                 {
                     try { await Check(form); exitCode = 0; }
-                    catch (Exception exception) { Console.Error.WriteLine(exception.GetType().Name + ": " + exception.Message); }
+                    catch (Exception exception)
+                    {
+                        failure = exception.GetType().Name + ": " + exception.Message;
+                        Console.Error.WriteLine(stage + ": " + failure);
+                    }
                     finally { form.Close(); }
                 };
                 Application.Run(form);
@@ -75,7 +89,8 @@ namespace OneShot
                 keyAbsentFromShellLog = keyAbsent, modelCalled = false, desktopActions = false,
                 cleanMachineValidated = false, visibleTestWindow = visible,
                 earlyNewOrderOpened = earlyNewOrderOpened, earlyDraftPreserved = earlyDraftPreserved,
-                earlyNewOrderElapsedMs = earlyNewOrderElapsedMs
+                earlyNewOrderElapsedMs = earlyNewOrderElapsedMs,
+                stage = stage, failure = failure, buildTimeoutMilliseconds = buildTimeoutMilliseconds
             }), new UTF8Encoding(false));
             return exitCode;
         }
@@ -156,6 +171,7 @@ namespace OneShot
             Console.WriteLine("PASS: real WebView2 + native bridge + frozen maker; lite/standard enabled, full disabled.");
             foreach (string edition in new [] { "lite", "standard" })
             {
+                stage = "submit-" + edition;
                 await Evaluate("document.querySelector('[data-page=orders]').click();");
                 await WaitFor("!document.getElementById('page-orders').hidden");
                 await Evaluate("document.getElementById('new-order').click();");
@@ -167,10 +183,12 @@ namespace OneShot
                 string before = Convert.ToString(await Evaluate("document.getElementById('build-order-id').textContent"));
                 await Evaluate("document.getElementById('draft-form').requestSubmit();");
                 await WaitFor("!document.getElementById('page-build').hidden&&document.getElementById('build-order-id').textContent!==" + Json.Serialize(before));
-                await WaitFor("!document.getElementById('build-result').hidden&&['已完成','失败','已取消'].includes(document.getElementById('build-state').textContent)");
+                stage = "build-" + edition;
+                await WaitFor("!document.getElementById('build-result').hidden&&['已完成','失败','已取消'].includes(document.getElementById('build-state').textContent)", buildTimeoutMilliseconds);
                 string identity = Convert.ToString(await Evaluate("document.getElementById('build-order-id').textContent"));
                 Dictionary<string, object> status = Data(await Call("window.pywebview.api.status(" + Json.Serialize(identity) + ")"));
                 Require(Equals(status["state"], "done"), "UI build failed for " + edition + ".");
+                stage = "verify-result-" + edition;
                 Dictionary<string, object> result = (Dictionary<string, object>)status["result"];
                 string path = (string)result["zipPath"];
                 Require(File.Exists(path) && Path.GetFullPath(path).StartsWith(workspace + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase), "Output is outside isolated workspace.");
@@ -195,6 +213,7 @@ namespace OneShot
                 Console.WriteLine("PASS: " + edition + " actual result buttons -> native navigation (injected, no Explorer window).");
             }
             Require(errors == 0, "Browser console reported an error.");
+            stage = "complete";
         }
     }
 }

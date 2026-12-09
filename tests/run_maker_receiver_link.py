@@ -608,16 +608,22 @@ def run(maker_dir: Path, bases_dir: Path, workspace: Path, evidence: dict, tempo
 
 
 def main() -> int:
+    global BUILD_WAIT_SECONDS
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("makerDir", type=Path)
     parser.add_argument("basesDir", type=Path)
     parser.add_argument("workspace", type=Path)
     parser.add_argument("--build-attempts", choices=(1, 2), type=int, default=2,
                         help="One verifies the final payload once; two also checks byte reproducibility")
+    parser.add_argument("--build-timeout-seconds", type=int, default=1800,
+                        help="Per-build wall-clock budget, including verification on external drives")
     parser.add_argument("--editions", default="lite,standard",
                         help="Comma-separated subset of lite and standard")
     parser.add_argument("--previous-source-validation", help="Evidence identifier only; never counts as this run's reproducibility")
     args = parser.parse_args()
+    if args.build_timeout_seconds <= 0:
+        parser.error("--build-timeout-seconds must be positive")
+    BUILD_WAIT_SECONDS = args.build_timeout_seconds
     editions = tuple(args.editions.split(","))
     if not editions or any(edition not in {"lite", "standard"} for edition in editions):
         parser.error("--editions must be a comma-separated subset of lite,standard")
@@ -629,6 +635,7 @@ def main() -> int:
                 "ok": False, "editions": {}, "modelCalled": False, "realEngineStarted": False,
                 "engineScope": "fake-only", "desktopUsed": False}
     evidence["buildAttemptsPerEdition"] = args.build_attempts
+    evidence["buildTimeoutSeconds"] = BUILD_WAIT_SECONDS
     evidence["selectedEditions"] = list(editions)
     evidence["previousSourceValidation"] = args.previous_source_validation
     temporary = None
